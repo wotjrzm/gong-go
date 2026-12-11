@@ -1,0 +1,110 @@
+[
+  {
+    "list": {
+      "id": 402959,
+      "position": "Vision AI 개발 리드",
+      "company": {
+        "name": "마크애니"
+      },
+      "address": {
+        "country": "한국",
+        "location": "서울",
+        "district": "중구"
+      },
+      "annual_from": 10,
+      "annual_to": 100,
+      "is_newbie": false,
+      "skill_tags": [],
+      "category_tag": {
+        "parent_id": 518,
+        "id": 674
+      }
+    },
+    "detail": {
+      "due_time": null,
+      "skill_tags": [],
+      "status": "active"
+    }
+  },
+  {
+    "list": {
+      "id": 360167,
+      "position": "[AI 마케팅 개발실] 마케팅 엔지니어",
+      "company": {
+        "name": "매드업"
+      },
+      "address": {
+        "country": "한국",
+        "location": "서울",
+        "district": "서초구"
+      },
+      "annual_from": 1,
+      "annual_to": 3,
+      "is_newbie": false,
+      "skill_tags": [],
+      "category_tag": {
+        "parent_id": 518,
+        "id": 872
+      }
+    },
+    "detail": {
+      "due_time": "2027-01-03T00:00:00",
+      "skill_tags": [],
+      "status": "active"
+    }
+  },
+  {
+    "list": {
+      "id": 402893,
+      "position": "Software Engineer",
+      "company": {
+        "name": "어스에이트(EarthEight,Inc.)"
+      },
+      "address": {
+        "country": "한국",
+        "location": "경기",
+        "district": "성남시"
+      },
+      "annual_from": 2,
+      "annual_to": 10,
+      "is_newbie": false,
+      "skill_tags": [],
+      "category_tag": {
+        "parent_id": 518,
+        "id": 872
+      }
+    },
+    "detail": {
+      "due_time": "2026-12-31T00:00:00",
+      "skill_tags": [],
+      "status": "active"
+    }
+  },
+  {
+    "list": {
+      "id": 402876,
+      "position": "[SK biopharmaceuticals] Senior Data Engineer",
+      "company": {
+        "name": "에스케이그룹 (SK)"
+      },
+      "address": {
+        "country": "한국",
+        "location": "경기",
+        "district": "성남시"
+      },
+      "annual_from": 6,
+      "annual_to": 14,
+      "is_newbie": false,
+      "skill_tags": [],
+      "category_tag": {
+        "parent_id": 518,
+        "id": 655
+      }
+    },
+    "detail": {
+      "due_time": "2027-01-03T00:00:00",
+      "skill_tags": [],
+      "status": "active"
+    }
+  }
+]
