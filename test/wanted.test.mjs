@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { normalizeWanted, buildWantedListUrls } from "../src/collectors/wanted.mjs";
+import { normalizeWanted, buildWantedListUrls, collectWanted } from "../src/collectors/wanted.mjs";
 
 const raw = JSON.parse(await readFile(new URL("./fixtures/wanted-raw.json", import.meta.url), "utf8"));
 const one = (list, detail = {}) =>
@@ -47,6 +47,29 @@ export const tests = {
     const p = one({}, { skill_tags: [{ text: "Python" }, "Spark"] });
     assert.equal(p.location, "서울 강남구");
     assert.deepEqual(p.skills, ["Python", "Spark"]);
+  },
+  "collectWanted: 첫 쿼리가 maxPerSite를 다 쓰지 않고 쿼리마다 몫을 나눔": async () => {
+    const page = {
+      goto: async () => {},
+      fetch: async (url) => {
+        if (url.includes("/details")) return { ok: true, status: 200, body: JSON.stringify({ data: { job: { due_time: null } } }) };
+        const group = Number(url.match(/job_group_id=(\d+)/)[1]);
+        const offset = Number(url.match(/offset=(\d+)/)[1]);
+        const data = Array.from({ length: 20 }, (_, i) => ({
+          id: group * 1000 + offset + i,
+          position: "p",
+          company: { name: `c${group}` },
+          address: {},
+          annual_from: 3,
+          annual_to: 5,
+        }));
+        return { ok: true, status: 200, body: JSON.stringify({ data, links: { next: url.replace(/offset=\d+/, `offset=${offset + 20}`) } }) };
+      },
+    };
+    const task = { page: () => page };
+    const out = await collectWanted(task, { queries: [{ job_group_id: 518, job_ids: [655] }, { job_group_id: 507, job_ids: [656] }] }, { maxPerSite: 10, gapMs: 0 });
+    assert.equal(out.length, 10);
+    assert.equal(out.filter((x) => x.company === "c507").length, 5);
   },
   "목록 URL: 그룹별 query, years·locations 반복": () => {
     const urls = buildWantedListUrls({ queries: [{ job_group_id: 518, job_ids: [655, 1634] }], years: [3, 5], locations: ["seoul.all"] }, 20);

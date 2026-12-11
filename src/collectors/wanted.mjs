@@ -56,19 +56,26 @@ async function getJSON(page, url) {
 }
 
 /** ego TaskSpace의 p1 페이지로 원티드 공고를 모은다. 실패하면 throw. */
-export async function collectWanted(task, siteParams, { maxPerSite = 100 } = {}) {
+export async function collectWanted(task, siteParams, { maxPerSite = 100, gapMs = GAP_MS } = {}) {
   const page = task.page("p1");
   await page.goto(`${ORIGIN}/wdlist`, { timeout: 30000 });
   const items = new Map();
-  for (let url of buildWantedListUrls(siteParams)) {
-    while (url && items.size < maxPerSite) {
+  const urls = buildWantedListUrls(siteParams);
+  // 쿼리마다 몫을 나눠, 첫 쿼리가 maxPerSite를 다 써서 뒤 쿼리 직무가 빠지는 일을 막는다.
+  const quota = Math.ceil(maxPerSite / Math.max(urls.length, 1));
+  for (let url of urls) {
+    let taken = 0;
+    while (url && taken < quota && items.size < maxPerSite) {
       const json = await getJSON(page, url);
       for (const item of json.data ?? []) {
-        if (items.size >= maxPerSite) break;
-        if (!items.has(item.id)) items.set(item.id, item);
+        if (taken >= quota || items.size >= maxPerSite) break;
+        if (!items.has(item.id)) {
+          items.set(item.id, item);
+          taken++;
+        }
       }
       url = json.links?.next ?? null;
-      await sleep(GAP_MS);
+      await sleep(gapMs);
     }
   }
   const raw = [];
@@ -79,7 +86,7 @@ export async function collectWanted(task, siteParams, { maxPerSite = 100 } = {})
     } catch {
       raw.push({ list, detail: { error: true } });
     }
-    await sleep(GAP_MS);
+    await sleep(gapMs);
   }
   return normalizeWanted(raw);
 }

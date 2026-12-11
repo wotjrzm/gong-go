@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { rm, mkdir } from "node:fs/promises";
-import { readText, writeText, readJSON } from "../src/io.mjs";
+import { readText, writeText, readJSON, writeJSON } from "../src/io.mjs";
+import { undoMarks } from "../src/record.mjs";
 import { RUN_DIR } from "../src/paths.mjs";
 import { runPipeline } from "../src/pipeline.mjs";
 
@@ -99,6 +100,30 @@ export const tests = {
     await rm(resultsDir, { recursive: true, force: true });
     const third = await run(collectors, "2026-12-12");
     assert.ok(!(await readText(third.file)).includes("### A"));
+  },
+  "undo 후 같은 날 재생성된 파일에 다시 포기를 적으면 적용됨": async () => {
+    await fresh();
+    const collectors = [ok("wanted", "원티드", [posting("wanted-1", "A")])];
+    const first = await run(collectors);
+    await writeText(first.file, (await readText(first.file)).replace("- 상태: ", "- 상태: 포기"));
+    await run(collectors); // 포기 흡수
+    const rec = await readJSON(recordPath, null);
+    undoMarks(rec, "wanted-1", "2026-12-11");
+    await writeJSON(recordPath, rec);
+    const third = await run(collectors); // A가 다시 나옴, 오늘 파일 재생성
+    assert.ok((await readText(third.file)).includes("### A"));
+    await writeText(third.file, (await readText(third.file)).replace("- 상태: ", "- 상태: 포기"));
+    const fourth = await run(collectors);
+    assert.ok(!(await readText(fourth.file)).includes("### A"), "다시 적은 포기가 무시됨");
+  },
+  "모든 사이트가 실패하면 오늘 결과 파일을 덮어쓰지 않음": async () => {
+    await fresh();
+    const first = await run([ok("wanted", "원티드", [posting("wanted-1", "A")])]);
+    const before = await readText(first.file);
+    const r = await run([boom("wanted", "원티드", "offline")]);
+    assert.equal(await readText(first.file), before);
+    assert.ok(r.summary.includes("offline"), r.summary);
+    assert.ok(r.summary.includes("결과 파일을 바꾸지 않았습니다"), r.summary);
   },
   "모든 사이트 실패면 allFailed": async () => {
     await fresh();

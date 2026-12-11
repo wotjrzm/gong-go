@@ -67,6 +67,18 @@ export async function absorbResultFiles(record, resultsDir, today) {
   return changed;
 }
 
+/**
+ * 결과 파일을 새로 쓰기 직전에 부른다. 그 파일 이름으로 남긴 표시 키(marks·ignored)를 지워,
+ * 새로 쓴 파일에 사용자가 다시 적은 표시가 예전 undo 때문에 무시되지 않게 한다.
+ */
+export function forgetFileKeys(record, file) {
+  const prefix = `${file}:`;
+  for (const item of Object.values(record.items)) {
+    if (item.marks) item.marks = item.marks.filter((k) => !k.startsWith(prefix));
+    if (item.ignored) item.ignored = item.ignored.filter((k) => !k.startsWith(prefix));
+  }
+}
+
 /** 기록에 없는 id만 seen으로 추가한다. */
 export function markSeen(record, entries, today) {
   for (const e of entries) {

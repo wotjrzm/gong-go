@@ -42,6 +42,13 @@ export const tests = {
     assert.equal(out[0].deadline, "2026-12-20");
     assert.deepEqual(out[0].skills, ["Spark"]);
   },
+  "같은 사이트의 다른 공고는 제목이 비슷해도 병합 안 함": () => {
+    const out = mergeDuplicates([
+      p({ id: "wanted-1", title: "[결제팀] 백엔드 개발자" }),
+      p({ id: "wanted-2", title: "[광고팀] 백엔드 개발자" }),
+    ]);
+    assert.equal(out.length, 2);
+  },
   "같은 id 중복은 하나로": () => {
     const out = mergeDuplicates([p({}), p({})]);
     assert.equal(out.length, 1);
