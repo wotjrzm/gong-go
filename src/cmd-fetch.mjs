@@ -12,17 +12,16 @@ if (!conditions) {
   process.exitCode = 2;
 } else {
   const today = todayKST();
-  const maxPerSite = conditions.maxPerSite ?? 100;
   const task = await taskSpace(`gong-go fetch ${today}`);
   try {
     const collectors = [];
     if (conditions.sites?.wanted)
-      collectors.push({ site: "wanted", label: "원티드", collect: () => collectWanted(task, conditions.sites.wanted, { maxPerSite }) });
+      collectors.push({ site: "wanted", label: "원티드", collect: (maxPerSite) => collectWanted(task, conditions.sites.wanted, { maxPerSite }) });
     if (conditions.sites?.saramin)
       collectors.push({
         site: "saramin",
         label: "사람인",
-        collect: () => collectSaramin(task, conditions.sites.saramin, { maxPerSite, today }),
+        collect: (maxPerSite) => collectSaramin(task, conditions.sites.saramin, { maxPerSite, today }),
       });
     const result = await runPipeline({ conditions, collectors, resultsDir: RESULTS_DIR, recordPath: RECORD_PATH, today });
     console.log(result.summary);

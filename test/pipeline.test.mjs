@@ -130,4 +130,40 @@ export const tests = {
     const r = await run([boom("wanted", "원티드", "x"), boom("saramin", "사람인", "y")]);
     assert.equal(r.allFailed, true);
   },
+  "한 번에 최대 30건: 두 사이트가 20건씩 줘도 15건씩 총 30건": async () => {
+    await fresh();
+    const asked = [];
+    const many = (site, label) => ({
+      site,
+      label,
+      collect: async (limit) => {
+        asked.push(limit);
+        return Array.from({ length: 20 }, (_, i) => posting(`${site}-${i}`, `${site} 공고 ${i}`));
+      },
+    });
+    const r = await runPipeline({ conditions: { ...conditions, maxPerSite: undefined }, collectors: [many("wanted", "원티드"), many("saramin", "사람인")], resultsDir, recordPath, today: "2026-12-11" });
+    assert.deepEqual(asked, [15, 15]);
+    assert.deepEqual(r.siteResults.map((s) => s.count), [15, 15]);
+    assert.ok((await readText(r.file)).includes("## 🆕 새 공고 (30)"));
+  },
+  "앞 사이트가 덜 모으거나 실패하면 남은 몫을 뒤 사이트가 씀": async () => {
+    await fresh();
+    const asked = [];
+    const give = (site, n) => ({ site, label: site, collect: async (limit) => (asked.push(limit), Array.from({ length: n }, (_, i) => posting(`${site}-${i}`, `${site}${i}`))) });
+    const c = { ...conditions, maxPerSite: undefined };
+    await runPipeline({ conditions: c, collectors: [give("wanted", 5), give("saramin", 40)], resultsDir, recordPath, today: "2026-12-11" });
+    assert.deepEqual(asked, [15, 25]);
+    asked.length = 0;
+    const failing = { site: "wanted", label: "원티드", collect: async (limit) => { asked.push(limit); throw new Error("x"); } };
+    const r = await runPipeline({ conditions: c, collectors: [failing, give("saramin", 40)], resultsDir, recordPath, today: "2026-12-11" });
+    assert.deepEqual(asked, [15, 30]);
+    assert.equal(r.siteResults[1].count, 30);
+  },
+  "조건의 maxPerSite가 더 작으면 그 값을 넘지 않음": async () => {
+    await fresh();
+    const asked = [];
+    const give = (site) => ({ site, label: site, collect: async (limit) => (asked.push(limit), []) });
+    await runPipeline({ conditions: { ...conditions, maxPerSite: 10 }, collectors: [give("wanted"), give("saramin")], resultsDir, recordPath, today: "2026-12-11" });
+    assert.deepEqual(asked, [10, 10]);
+  },
 };

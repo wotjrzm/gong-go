@@ -5,6 +5,9 @@ import { mergeDuplicates } from "./merge.mjs";
 import { selectEntries } from "./select.mjs";
 import { renderReport } from "./markdown/render.mjs";
 
+/** 한 번 수집할 때 모든 사이트를 합친 최대 공고 수. */
+export const MAX_TOTAL = 30;
+
 function siteLine(r) {
   if (!r.ok) return `${r.label} 실패 ❌ (${r.error})`;
   if (r.count === 0) return `${r.label} 0건 ⚠️`;
@@ -19,7 +22,7 @@ function buildSummary(file, siteResults, fresh, existing) {
 
 /**
  * 표시 흡수 → 수집 → 병합 → 선택 → md 쓰기 → 기록 저장.
- * collectors: { site, label, collect: () => Promise<Posting[]> }[]
+ * collectors: { site, label, collect: (limit: number) => Promise<Posting[]> }[]
  */
 export async function runPipeline({ conditions, collectors, resultsDir, recordPath, today }) {
   const record = await readJSON(recordPath, emptyRecord());
@@ -27,9 +30,12 @@ export async function runPipeline({ conditions, collectors, resultsDir, recordPa
 
   const siteResults = [];
   const postings = [];
-  for (const c of collectors) {
+  for (const [i, c] of collectors.entries()) {
+    // 한 번에 최대 MAX_TOTAL건. 남은 몫을 남은 사이트끼리 나누므로, 앞 사이트가 덜 모으거나 실패하면 뒤 사이트가 더 가져간다.
+    const share = Math.floor((MAX_TOTAL - postings.length) / (collectors.length - i));
+    const limit = Math.min(share, conditions.maxPerSite ?? Infinity);
     try {
-      const got = await c.collect();
+      const got = (await c.collect(limit)).slice(0, limit);
       postings.push(...got);
       siteResults.push({ site: c.site, label: c.label, ok: true, count: got.length });
     } catch (err) {

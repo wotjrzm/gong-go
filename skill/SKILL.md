@@ -41,7 +41,6 @@ description: 원티드·사람인 채용 공고를 내 조건대로 모아 날�
   "career": { "min": 3, "max": 5 },
   "locations": ["서울"],
   "sort": "deadline",
-  "maxPerSite": 100,
   "sites": {
     "wanted": { "queries": [{ "job_group_id": 518, "job_ids": [655, 1634] }], "years": [3, 5], "locations": ["seoul.all"] },
     "saramin": { "cat_kewd": [83, 109, 181], "years": [3, 5], "loc_mcd": ["101000"] }
